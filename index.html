@@ -307,7 +307,7 @@ a.dis{opacity:.5;pointer-events:none}
       </div>
       <canvas id="heroWave"></canvas>
       <p>Pick a world. Win stars to unlock harder levels, from Grade 3 up through Grade 4.</p>
-      <div class="namebox"><label for="nameIn">Player</label><input id="nameIn" maxlength="16" autocomplete="off"><span class="score" id="totStars"></span></div>
+      <div class="namebox"><label for="nameIn">Player</label><input id="nameIn" maxlength="16" autocomplete="off" placeholder="Your name"><span class="score" id="totStars"></span></div>
       <div id="installPanel" class="fb good" hidden></div>
       <div id="confirmReset" hidden class="fb bad"><p>Erase all stars, badges and report data?</p><div class="row"><button class="big" id="yesReset" type="button">Erase</button><button class="ghost" id="noReset" type="button">Keep them</button></div></div>
     </div>
@@ -655,20 +655,21 @@ const KEY='quazartQuest.v1';
 const sget=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const sset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let P=sget(KEY);
-if(!P){P={name:'Sylas',stars:{},badges:[],ear:0,fast:0,stats:{},theme:null,muted:false};
+if(!P){P={name:'',stars:{},badges:[],ear:0,fast:0,stats:{},theme:null,muted:false};
  const old=sget('soundWaveQuest.v1');
  if(old){P.name=old.name||P.name;P.theme=old.theme||null;P.muted=!!old.muted;P.ear=old.ear||0;
   Object.entries(old.stars||{}).forEach(([k,v])=>P.stars['sound.'+k]=v);
   (old.badges||[]).forEach(b=>{if(['ear','lab','perfect','combo5'].includes(b))P.badges.push(b);if(b==='master')P.badges.push('w_sound')})}}
-P=Object.assign({name:'Sylas',stars:{},badges:[],ear:0,fast:0,stats:{},theme:null,muted:false,wins:0,passes:1,passesEarned:0,arcadeEnd:0,inputMode:'pen',hw:[],best:{},rewardUrl:''},P);
+P=Object.assign({name:'',stars:{},badges:[],ear:0,fast:0,stats:{},theme:null,muted:false,wins:0,passes:1,passesEarned:0,arcadeEnd:0,inputMode:'pen',hw:[],best:{},rewardUrl:''},P);
 const save=()=>sset(KEY,P);
+if(!P.nameCleared){if(P.name==='Sylas')P.name='';P.nameCleared=1;save()}
 const $=s=>document.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const who=()=>P.name||'Sylas';
+const who=()=>P.name||'Explorer';
 const frac=(n,d)=>'<span class="frac"><span>'+n+'</span><span>'+d+'</span></span>';
 function opts(correct,cands){const s=[correct];shuffle(cands).forEach(c=>{if(s.length<4&&!s.includes(c))s.push(c)});return s}
 function numOpts(ans,cands){return opts(String(ans),cands.filter(c=>c>=0&&c!==ans).map(String))}
