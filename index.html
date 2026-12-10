@@ -73,6 +73,16 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
 .badge small{color:var(--muted);font-size:.75rem;line-height:1.3}
 .badge.locked{opacity:.45}
 .badge.locked .medal{fill:var(--line)}
+.packRow .chip{min-height:44px;font-size:1rem}
+.packRow .chip[aria-pressed="true"]{border-color:var(--ink);background:var(--sun);color:#12313a}
+.pcard{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.pcard .pic{font-size:2rem;line-height:1.1}
+.pcard b{font-size:.95rem;font-family:var(--display)}
+.pcard small{color:var(--muted);font-size:.8rem;line-height:1.35}
+.pcard.locked{opacity:.5;border-style:dashed}
+.pcard.new{border-color:var(--good);box-shadow:0 4px 0 var(--good);max-width:340px;margin:8px auto}
+.pcard.new small{color:inherit}
+.packBox summary{font-family:var(--display);font-weight:700;font-size:1.15rem;cursor:pointer;min-height:40px;display:flex;align-items:center}
 .medal{fill:var(--sun)}
 .medal-wave{stroke:var(--ink);fill:none;stroke-width:3;stroke-linecap:round}
 /* play */
@@ -312,10 +322,13 @@ a.dis{opacity:.5;pointer-events:none}
       <div id="confirmReset" hidden class="fb bad"><p>Erase all stars, badges and report data?</p><div class="row"><button class="big" id="yesReset" type="button">Erase</button><button class="ghost" id="noReset" type="button">Keep them</button></div></div>
     </div>
     <div class="rankrow"><div class="beltCard" id="beltCard"></div><button class="world arcTile" id="arcBtn" type="button"></button><a class="world storyTile" href="/wavewords.html"><div class="wic c-sun">✎</div><div class="wtx"><b>Wave Words</b><span>Silly science stories · signals, frequency, energy</span></div></a><a class="world storyTile" href="/frequencyexplorer.html"><div class="wic c-sun">🎚️</div><div class="wtx"><b>Frequency Explorer</b><span>See pitch · hear Hertz · match the mystery tone</span></div></a><a class="world storyTile" href="/brain.html"><div class="wic c-sun">🧠</div><div class="wtx"><b>Brain Music Maker</b><span>Play sounds · watch your brain light up</span></div></a></div>
+    <div class="sect"><h2>Pick your theme</h2><small>Stories and cards</small></div>
+    <div class="row packRow" id="packRow" role="group" aria-label="Pick a theme"></div>
     <div class="sect"><h2>Worlds</h2></div>
     <div class="worlds" id="worlds"></div>
     <div class="sect"><h2>Badges</h2><small id="badgeCount"></small></div>
     <div class="badges" id="badges"></div>
+    <details class="packBox" id="packBox" hidden><summary id="packSum"></summary><p class="note">Win any level to add a card.</p><div class="badges" id="packCards"></div></details>
   </section>
 
   <!-- WORLD -->
@@ -660,7 +673,7 @@ if(!P){P={name:'',stars:{},badges:[],ear:0,fast:0,stats:{},theme:null,muted:fals
  if(old){P.name=old.name||P.name;P.theme=old.theme||null;P.muted=!!old.muted;P.ear=old.ear||0;
   Object.entries(old.stars||{}).forEach(([k,v])=>P.stars['sound.'+k]=v);
   (old.badges||[]).forEach(b=>{if(['ear','lab','perfect','combo5'].includes(b))P.badges.push(b);if(b==='master')P.badges.push('w_sound')})}}
-P=Object.assign({name:'',stars:{},badges:[],ear:0,fast:0,stats:{},theme:null,muted:false,wins:0,passes:1,passesEarned:0,arcadeEnd:0,inputMode:'pen',hw:[],best:{},rewardUrl:''},P);
+P=Object.assign({name:'',stars:{},badges:[],ear:0,fast:0,stats:{},theme:null,muted:false,wins:0,passes:1,passesEarned:0,arcadeEnd:0,inputMode:'pen',hw:[],best:{},rewardUrl:'',pack:'',pcards:{}},P);
 const save=()=>sset(KEY,P);
 if(!P.nameCleared){if(P.name==='Sylas')P.name='';P.nameCleared=1;save()}
 const $=s=>document.querySelector(s);
@@ -786,7 +799,7 @@ const M_ARR=()=>{const r=ri(2,5),c=ri(2,6),v=ri(0,2),ans=r*c;
  if(v===1)return mcq({q:'Which multiplication matches this array?',svg:arraySvg(r,c),correct:r+' × '+c,dist:[[r+' + '+c,'That adds. An array is rows TIMES how many in each row.'],[(r+1)+' × '+c,'Count the rows again. There are '+r+', not '+(r+1)+'.'],[r+' × '+(c+1),'Count across one row again. Each row has '+c+'.'],[(r-1)+' × '+c,'You missed a row. There are '+r+' rows.']],why:r+' rows with '+c+' in each row is '+r+' × '+c+'.',steps:['Count the rows: '+r+'.','Count one row: '+c+'.','Write it as rows × row size: '+r+' × '+c+'.']});
  const g=ri(2,5),e=ri(2,5);return{t:'num',q:g+' bags with '+e+' marbles in each. How many marbles?',svg:groupsSvg(g,e),ans:g*e,why:g+' equal groups of '+e+' is '+g+' × '+e+' = '+g*e+'.',diag:multDiag(g,e,g*e),
   steps:['How many bags (groups)? '+g+'.','How many in each bag? '+e+'.','Equal groups means multiply: '+g+' × '+e+'.','Skip count by '+e+': '+skip(e,g)+'. Total: '+g*e+'.']}};
-const M_WORD=()=>{const a=ri(3,9),b=ri(3,9);const t=pick([
+const M_WORD=()=>{const a=ri(3,9),b=ri(3,9);const t=pk()&&Math.random()<.6?pk().mult(a).map(x=>typeof x==='string'?x.replace('B',b):x):pick([
  [a+' rows of chairs, '+b+' chairs in each row. How many chairs?','rows','chairs in each row'],
  [who()+' reads '+b+' pages a day for '+a+' days. How many pages?','days','pages each day'],
  [a+' packs of gum with '+b+' pieces each. How many pieces?','packs','pieces in each pack'],
@@ -811,12 +824,12 @@ const M_BIG=()=>{const v=ri(0,3);
   steps:['Split '+b+' into 10 + '+e+'.',a+' × 10 = '+a*10+'.',a+' × '+e+' = '+a*e+'.','Add them: '+a*10+' + '+a*e+' = '+ans+'.']}};
 
 /* ================= DIVIDE ================= */
-const D_SHARE=()=>{const b=ri(2,5),q=ri(2,6),n=b*q;const base={t:'num',svg:dotsSvg(n),ans:q,
- diag:v=>v===n-b?'You took away '+b+'. Dividing means splitting into equal groups.':v===b?'That’s the number of plates. The question asks how many go on EACH one.':v===n?'That’s all the cookies. Split them up.':checkDiv(n,b)(v)};
- return pick([Object.assign({q:'Split '+n+' cookies equally onto '+b+' plates. How many on each plate?',why:n+' ÷ '+b+' = '+q+' because '+b+' × '+q+' = '+n+'.',
-  steps:['Deal the cookies one at a time onto the '+b+' plates.','Each round around the plates uses '+b+' cookies.','You can go around '+q+' times before they run out ('+skip(b,q)+').','So each plate gets '+q+'. '+n+' ÷ '+b+' = '+q+'.']},base),
-  Object.assign({q:'How many groups of '+b+' can you make from '+n+' cookies?',why:'You get '+q+' groups. '+n+' ÷ '+b+' = '+q+'.',
-  steps:['Circle '+b+' cookies at a time.','Count as you go: '+skip(b,q)+'.','You made '+q+' groups. '+n+' ÷ '+b+' = '+q+'.']},base)])};
+const D_SHARE=()=>{const b=ri(2,5),q=ri(2,6),n=b*q;const SH=(pk()&&Math.random()<.6)?pk().share:{thing:'cookies',box:'plates',verb:'Split',prep:'onto',each:'on each plate'},TH=SH.thing,BX=SH.box,one=BX.replace(/s$/,'');const base={t:'num',svg:dotsSvg(n),ans:q,
+ diag:v=>v===n-b?'You took away '+b+'. Dividing means splitting into equal groups.':v===b?'That’s the number of '+BX+'. The question asks how many go to EACH one.':v===n?'That’s all the '+TH+'. Split them up.':checkDiv(n,b)(v)};
+ return pick([Object.assign({q:SH.verb+' '+n+' '+TH+' equally '+SH.prep+' '+b+' '+BX+'. How many '+SH.each+'?',why:n+' ÷ '+b+' = '+q+' because '+b+' × '+q+' = '+n+'.',
+  steps:['Deal the '+TH+' one at a time to the '+b+' '+BX+'.','Each round uses '+b+' '+TH+'.','You can go around '+q+' times before they run out ('+skip(b,q)+').','So each '+one+' gets '+q+'. '+n+' ÷ '+b+' = '+q+'.']},base),
+  Object.assign({q:'How many groups of '+b+' can you make from '+n+' '+TH+'?',why:'You get '+q+' groups. '+n+' ÷ '+b+' = '+q+'.',
+  steps:['Circle '+b+' '+TH+' at a time.','Count as you go: '+skip(b,q)+'.','You made '+q+' groups. '+n+' ÷ '+b+' = '+q+'.']},base)])};
 const D_FAM=()=>{const a=ri(2,9),b=ri(2,9),p=a*b;
  if(Math.random()<.5)return{t:'num',q:'If '+a+' × '+b+' = '+p+', then…',eq:p+' ÷ '+b+' = ?',ans:a,why:'Same fact family: '+a+' × '+b+' = '+p+', so '+p+' ÷ '+b+' = '+a+'.',
   diag:v=>v===b?'That’s the number you divide BY. The answer is the OTHER number in the fact.':v===p*b?'You multiplied. Division goes backwards.':checkDiv(p,b)(v),
@@ -948,9 +961,9 @@ function subSteps(a,b){const A=digs(a),B=digs(b);const st=['Line the numbers up 
 function addDiag(a,b){const s=a+b;return v=>v===noCarryAdd(a,b)?'You forgot to carry. When a column adds up to 10 or more, write the ones digit and carry 1 to the next column.':v===a-b||v===b-a?'You subtracted. The sign says ADD.':Math.abs(v-s)%10===0&&Math.abs(v-s)<=1000&&v!==s?'You were off by '+cm(Math.abs(v-s))+'. One column slipped. Check your carries.':null}
 function subDiag(a,b){const d=a-b;return v=>v===flipSub(a,b)?'In a column where the top digit was SMALLER, you subtracted the top from the bottom. You can’t flip it. Borrow from the next column instead.':v===a+b?'You added. The sign says SUBTRACT.':v-d===10||v-d===100||v-d===1000?'You borrowed but forgot to take 1 away from the column you borrowed from.':'Check it: '+cm(v)+' + '+cm(b)+' = '+cm(v+b)+(v+b>a?', which is MORE than ':', which is LESS than ')+cm(a)+'.'}
 const SWAMPY=['stinky socks','slime balls','frog burps','mud pies','toad toots','goblin boogers','swamp bubbles','moldy muffins'];
-const A_ADD=()=>{let a=ri(100,699),b=ri(100,899-a+100);if(a+b>999)b=999-a;if(Math.random()<.4){const s=pick(SWAMPY);return{t:'num',q:'The swamp goblin has '+a+' '+s+'. He finds '+b+' more. How many '+s+' now?',eq:a+' + '+b+' = ?',ans:a+b,why:a+' + '+b+' = '+(a+b)+'.',diag:addDiag(a,b),steps:addSteps(a,b)}}
+const A_ADD=()=>{let a=ri(100,699),b=ri(100,899-a+100);if(a+b>999)b=999-a;if(pk()&&Math.random()<.5)return{t:'num',q:pk().add(a,b),eq:a+' + '+b+' = ?',ans:a+b,why:a+' + '+b+' = '+(a+b)+'.',diag:addDiag(a,b),steps:addSteps(a,b)};if(Math.random()<.4){const s=pick(SWAMPY);return{t:'num',q:'The swamp goblin has '+a+' '+s+'. He finds '+b+' more. How many '+s+' now?',eq:a+' + '+b+' = ?',ans:a+b,why:a+' + '+b+' = '+(a+b)+'.',diag:addDiag(a,b),steps:addSteps(a,b)}}
  return{t:'num',eq:a+' + '+b+' = ?',ans:a+b,why:a+' + '+b+' = '+(a+b)+'.',diag:addDiag(a,b),steps:addSteps(a,b)}};
-const A_SUB=()=>{const a=Math.random()<.3?ri(2,9)*100:ri(200,999),b=ri(100,a-10);if(Math.random()<.4){const s=pick(SWAMPY);return{t:'num',q:'A troll had '+a+' '+s+'. He sneezed and lost '+b+'. How many are left?',eq:a+' − '+b+' = ?',ans:a-b,why:a+' − '+b+' = '+(a-b)+'.',diag:subDiag(a,b),steps:subSteps(a,b)}}
+const A_SUB=()=>{const a=Math.random()<.3?ri(2,9)*100:ri(200,999),b=ri(100,a-10);if(pk()&&Math.random()<.5)return{t:'num',q:pk().sub(a,b),eq:a+' − '+b+' = ?',ans:a-b,why:a+' − '+b+' = '+(a-b)+'.',diag:subDiag(a,b),steps:subSteps(a,b)};if(Math.random()<.4){const s=pick(SWAMPY);return{t:'num',q:'A troll had '+a+' '+s+'. He sneezed and lost '+b+'. How many are left?',eq:a+' − '+b+' = ?',ans:a-b,why:a+' − '+b+' = '+(a-b)+'.',diag:subDiag(a,b),steps:subSteps(a,b)}}
  return{t:'num',eq:a+' − '+b+' = ?',ans:a-b,why:a+' − '+b+' = '+(a-b)+'.',diag:subDiag(a,b),steps:subSteps(a,b)}};
 const A_ROUND=()=>{const to=pick([10,100]);let n=ri(101,989);if(n%to===0)n+=3;const lo=Math.floor(n/to)*to,hi=lo+to,ans=(n-lo)>=to/2?hi:lo,other=ans===hi?lo:hi;const dig=to===10?n%10:Math.floor(n/10)%10;const pl=to===10?'ones':'tens';
  const d=[[String(other),'Look at the '+pl+' digit: '+dig+'. '+(dig>=5?'5 or more rounds UP.':'4 or less rounds DOWN.')],[String(to===10?Math.round(n/100)*100:Math.round(n/10)*10),'That rounds to the wrong place. This asks for the nearest '+to+'.'],[String(n),'That’s the number itself. Rounding moves it to the nearest '+to+'.']];
@@ -961,9 +974,124 @@ const A_PV=()=>{const len=ri(4,6);let s='';for(let i=0;i<len;i++)s+=String(i===0
 const A_BIG=()=>{if(Math.random()<.5){const a=ri(1000,8999),b=ri(100,9999-a);return{t:'num',eq:a+' + '+b+' = ?',ans:a+b,why:cm(a)+' + '+cm(b)+' = '+cm(a+b)+'.',diag:addDiag(a,b),steps:addSteps(a,b)}}
  const a=ri(2000,9999),b=ri(100,a-100);return{t:'num',eq:a+' − '+b+' = ?',ans:a-b,why:cm(a)+' − '+cm(b)+' = '+cm(a-b)+'.',diag:subDiag(a,b),steps:subSteps(a,b)}};
 const A_TWO=()=>{const a=ri(120,480),b=ri(20,a-50),c=ri(30,300),s=pick(SWAMPY),who2=pick(['Burpy the wizard','Sir Toots-a-Lot','Grandma Goblin','The Mud Queen']);const ans=a-b+c;
+ if(pk()&&Math.random()<.6){const X=pk().two,G=X.gone,C=X.came;return{t:'num',q:X.q(a,b,c),ans,why:a+' − '+b+' = '+(a-b)+', then + '+c+' = '+ans+'.',
+  diag:v=>v===a-b?'You did step 1 but forgot step 2. Then '+c+' more '+C+'!':v===a+c?'You forgot the '+b+' that '+G+'.':v===a+b+c?'The '+b+' that '+G+' means LESS. Subtract them.':v===a-b-c?'The '+c+' that '+C+' means MORE. Add them.':null,
+  steps:['Step 1, '+b+' '+G+' (subtract): '+a+' − '+b+' = '+(a-b)+'.','Step 2, '+c+' '+C+' (add): '+(a-b)+' + '+c+' = '+ans+'.','Answer: '+ans+'.']}}
  return{t:'num',q:who2+' had '+a+' '+s+'. '+b+' rolled away, then '+c+' more showed up. How many now?',ans,why:a+' − '+b+' = '+(a-b)+', then + '+c+' = '+ans+'.',
   diag:v=>v===a-b?'You did step 1 but forgot step 2. Then '+c+' more showed up!':v===a+c?'You forgot that '+b+' rolled away.':v===a+b+c?'Rolling away means LESS. Subtract the '+b+'.':v===a-b-c?'Showing up means MORE. Add the '+c+'.':null,
   steps:['Step 1, some rolled away (subtract): '+a+' − '+b+' = '+(a-b)+'.','Step 2, more showed up (add): '+(a-b)+' + '+c+' = '+ans+'.','Answer: '+ans+'.']}};
+
+/* ================= theme packs =================
+   A kid picks a theme on the home screen. Some math stories, some sound-science questions
+   and a card collection switch to it. Classic keeps everything as it was. Kid-safe: no combat or weapons. */
+const PACKS={
+ jets:{icon:'✈️',name:'Jets',box:'Hangar',boxIcon:'🛩️',
+  add:(a,b)=>'A jumbo jet has '+a+' passengers. At the next airport, '+b+' more get on. How many passengers now?',
+  sub:(a,b)=>'A jet flies at '+a+' miles per hour. It slows down by '+b+' miles per hour to land. How fast is it going now?',
+  two:{q:(a,b,c)=>'An airport had '+a+' planes parked. '+b+' took off, then '+c+' more landed. How many planes are parked now?',gone:'took off',came:'landed'},
+  mult:a=>pick([[a+' air show teams fly by. Each team has B jets. How many jets?','teams','jets in each team'],[a+' rows of seats on a small plane, B seats in each row. How many seats?','rows','seats in each row']]),
+  share:{thing:'suitcases',box:'planes',verb:'Load',prep:'onto',each:'on each plane'},
+  sci:[
+   {t:'mc',q:'A jet that flies faster than the speed of sound is called ____.',a:['supersonic','subsonic','silent','slow'],why:'Super means "above." Supersonic means faster than sound.'},
+   {t:'tf',q:'A sonic boom happens when a jet flies faster than sound.',a:true,why:'True. The jet squeezes the air into a big wave, and you hear it as a loud boom.'},
+   {t:'mc',q:'Mach 1 means a jet is flying at the speed of ____.',a:['sound','light','a car','a bird'],why:'Mach 1 is the speed of sound, about 760 miles per hour near the ground.'},
+   {t:'mc',q:'Why do airport workers wear ear protectors near jets?',a:['jet engines are very loud','to keep their ears warm','to hear the radio better','it makes the jets quieter'],why:'Jet engines make sound waves with a huge amplitude, so workers protect their ears.'},
+   {t:'tf',q:'When a jet is far away, you can see it before you hear it.',a:true,why:'True. Light travels much faster than sound, so the sound reaches you later.'}],
+  cards:[
+      {i:'🛩️', t:'Wright Flyer', f:'The first airplane flight with an engine was on December 17, 1903, in North Carolina. It lasted 12 seconds.'},
+      {i:'⚙️', t:'Jet engine', f:'A jet engine sucks in air, squeezes it, burns fuel in it, and blasts hot air out the back to push the plane forward.'},
+      {i:'🧭', t:'Amelia Earhart', f:'In 1932 Amelia Earhart became the first woman to fly alone across the Atlantic Ocean.'},
+      {i:'🟠', t:'Bell X-1', f:'In 1947 pilot Chuck Yeager flew the X-1 faster than the speed of sound for the first time ever.'},
+      {i:'💨', t:'Mach 1', f:'Mach 1 is the speed of sound: about 760 miles per hour near the ground. Mach 2 is twice as fast.'},
+      {i:'💥', t:'Sonic boom', f:'When a jet flies faster than sound, it pushes the air into a wave. On the ground you hear it as a loud boom.'},
+      {i:'🔵', t:'Blue Angels', f:'The U.S. Navy air show team flies F/A-18 Super Hornets, sometimes just 18 inches apart.'},
+      {i:'⚪', t:'Thunderbirds', f:'The U.S. Air Force air show team flies red, white and blue F-16 Fighting Falcons in a tight diamond.'},
+      {i:'🚁', t:'Harrier jump jet', f:'The Harrier can take off straight up and hover in the air like a helicopter.'},
+      {i:'🖤', t:'SR-71 Blackbird', f:'The fastest jet-powered airplane ever. In 1976 it flew about 2,193 miles per hour.'},
+      {i:'☁️', t:'Contrails', f:'The white lines behind jets are thin clouds. Water from the engines freezes into ice in the cold air up high.'},
+      {i:'✈️', t:'Concorde', f:'This passenger jet flew faster than sound and crossed the Atlantic Ocean in about three and a half hours.'}
+    ]},
+ space:{icon:'🚀',name:'Space',box:'Star Log',boxIcon:'🔭',
+  add:(a,b)=>'A telescope counts '+a+' stars in one picture and '+b+' stars in the next. How many stars in all?',
+  sub:(a,b)=>'A space station has '+a+' snack packs. The crew eats '+b+'. How many are left?',
+  two:{q:(a,b,c)=>'A space station had '+a+' science kits. '+b+' were used up, then '+c+' more came on a supply rocket. How many kits now?',gone:'were used up',came:'came on the supply rocket'},
+  mult:a=>pick([[a+' rockets each carry B satellites. How many satellites?','rockets','satellites on each rocket'],[a+' astronauts each take B photos of Earth. How many photos?','astronauts','photos each']]),
+  share:{thing:'moon rocks',box:'astronauts',verb:'Share',prep:'among',each:'for each astronaut'},
+  sci:[
+   {t:'mc',q:'Sound cannot travel through outer space because space has no ____.',a:['matter, like air','light','stars','gravity'],why:'Sound needs a medium to travel through. Space is empty, so there is nothing to carry the vibration.'},
+   {t:'tf',q:'Astronauts on the Moon talked by radio because there is no air there to carry sound.',a:true,why:'True. Radio waves can travel through empty space. Sound waves cannot.'},
+   {t:'mc',q:'Inside the space station there is air, so astronauts can ____.',a:['talk to each other normally','never hear anything','only use sign language','hear sounds from outer space'],why:'The station is filled with air, and air carries sound.'},
+   {t:'tf',q:'A rocket launch is loud for people watching from the ground.',a:true,why:'True. On Earth there is air, so the huge vibrations from the engines travel to your ears.'}],
+  cards:[
+      {i:'🛰️', t:'Sputnik', f:'In 1957 Sputnik became the first satellite people sent into orbit around Earth.'},
+      {i:'🌕', t:'Apollo 11', f:'On July 20, 1969, Neil Armstrong and Buzz Aldrin became the first people to walk on the Moon.'},
+      {i:'👣', t:'Moon footprints', f:'The Moon has no wind or rain, so the astronauts’ footprints can stay there for a very long time.'},
+      {i:'🟠', t:'Jupiter', f:'Jupiter is the biggest planet. More than 1,000 Earths could fit inside it.'},
+      {i:'🔴', t:'Mars', f:'Mars looks red because its dust has rust in it.'},
+      {i:'☀️', t:'The Sun', f:'The Sun is a star. Its light takes about 8 minutes to reach Earth.'},
+      {i:'🏠', t:'Space station', f:'The International Space Station goes all the way around Earth about every 90 minutes.'},
+      {i:'🪐', t:'Saturn’s rings', f:'Saturn’s rings are made of chunks of ice and rock.'},
+      {i:'🔭', t:'Hubble', f:'The Hubble Space Telescope went up in 1990 and takes pictures of faraway galaxies.'},
+      {i:'🔇', t:'Quiet space', f:'Space has no air, so sound cannot travel there. Astronauts talk to each other by radio.'}
+    ]},
+ ocean:{icon:'🐠',name:'Ocean',box:'Reef',boxIcon:'🪸',
+  add:(a,b)=>'A reef has '+a+' clownfish. '+b+' more swim in. How many clownfish now?',
+  sub:(a,b)=>'A beach had '+a+' seashells. The waves washed '+b+' away. How many are left?',
+  two:{q:(a,b,c)=>'An aquarium had '+a+' fish. '+b+' moved to a new tank, then '+c+' baby fish hatched. How many fish now?',gone:'moved to a new tank',came:'baby fish hatched'},
+  mult:a=>pick([['A sea star has 5 arms. How many arms on '+a+' sea stars?','sea stars','arms on each sea star',5],[a+' boats each carry B divers. How many divers?','boats','divers on each boat']]),
+  share:{thing:'seashells',box:'buckets',verb:'Split',prep:'into',each:'in each bucket'},
+  sci:[
+   {t:'mc',q:'Sound travels ____ in water than in air.',a:['faster','slower','at the same speed','not at all'],why:'Water particles are closer together, so they pass the vibration along about 4 times faster than air.'},
+   {t:'tf',q:'Whales can hear each other’s songs from far away in the ocean.',a:true,why:'True. Sound travels fast and far through water.'},
+   {t:'mc',q:'Dolphins find fish by making clicks and listening for the ____.',a:['echoes','light','smells','colors'],why:'This is called echolocation. The clicks bounce off a fish and come back as echoes.'},
+   {t:'tf',q:'Ships use sonar, which sends out sound and listens for the echo, to find out how deep the water is.',a:true,why:'True. The longer the echo takes to come back, the deeper the water.'}],
+  cards:[
+      {i:'🐋', t:'Blue whale', f:'The blue whale is the biggest animal that has ever lived, even bigger than the dinosaurs.'},
+      {i:'🐙', t:'Octopus', f:'An octopus has three hearts and blue blood.'},
+      {i:'🌍', t:'Ocean planet', f:'Oceans cover about 7 out of every 10 parts of Earth.'},
+      {i:'🌊', t:'Pacific Ocean', f:'The Pacific is the biggest ocean. It is bigger than all the land on Earth put together.'},
+      {i:'🕳️', t:'Mariana Trench', f:'The deepest spot in the ocean is almost 7 miles down.'},
+      {i:'🐬', t:'Dolphins', f:'Dolphins rest one half of their brain at a time, so they can keep swimming and come up to breathe.'},
+      {i:'🐴', t:'Seahorses', f:'Seahorse dads carry the eggs in a pouch until the babies hatch.'},
+      {i:'⭐', t:'Sea stars', f:'A sea star can grow back an arm it has lost.'},
+      {i:'🐢', t:'Sea turtles', f:'Mother sea turtles swim far across the ocean and often come back to the beach where they hatched.'},
+      {i:'🪸', t:'Coral reefs', f:'Coral reefs are built by tiny animals called coral polyps.'}
+    ]},
+ music:{icon:'🎸',name:'Music',box:'Band Room',boxIcon:'🎼',
+  add:(a,b)=>'A band sold '+a+' tickets on Friday and '+b+' tickets on Saturday. How many tickets in all?',
+  sub:(a,b)=>'A concert hall has '+a+' seats. '+b+' are filled. How many seats are empty?',
+  two:{q:(a,b,c)=>'A music store had '+a+' guitar strings. '+b+' were sold, then '+c+' more were delivered. How many strings now?',gone:'were sold',came:'were delivered'},
+  mult:a=>pick([['A guitar has 6 strings. How many strings on '+a+' guitars?','guitars','strings on each guitar',6],[a+' bands each have B drums. How many drums?','bands','drums in each band']]),
+  share:{thing:'drumsticks',box:'drummers',verb:'Share',prep:'among',each:'for each drummer'},
+  sci:[
+   {t:'mc',q:'A shorter guitar string makes a ____ pitch.',a:['higher','lower','louder','softer'],why:'Shorter strings vibrate faster. Faster vibrations make a higher pitch.'},
+   {t:'tf',q:'A tuba plays lower notes than a flute.',a:true,why:'True. The tuba has a much longer tube, and longer tubes make lower notes.'},
+   {t:'mc',q:'Orchestras tune to the note A, which vibrates ____ times each second.',a:['440','4','44,000','1'],why:'That A vibrates 440 times each second. We say 440 hertz.'},
+   {t:'tf',q:'When you tighten a guitar string, its pitch goes up.',a:true,why:'True. A tighter string vibrates faster, so the pitch is higher.'}],
+  cards:[
+      {i:'🎹', t:'Piano', f:'A piano has 88 keys: 52 white and 36 black.'},
+      {i:'🎻', t:'Violin', f:'A violin has 4 strings. You play it with a bow.'},
+      {i:'🎸', t:'Guitar', f:'Most guitars have 6 strings.'},
+      {i:'🎵', t:'The note A', f:'Orchestras tune to the note A, which vibrates 440 times every second.'},
+      {i:'🎶', t:'Octave', f:'Go up one octave and the note vibrates twice as fast.'},
+      {i:'🔊', t:'Speed of sound', f:'Sound moves through air at about 343 meters every second.'},
+      {i:'🎼', t:'Mozart', f:'Mozart was writing his own music when he was 5 years old.'},
+      {i:'👂', t:'Beethoven', f:'Beethoven kept writing music even after he lost his hearing.'},
+      {i:'🥁', t:'Orchestra families', f:'An orchestra has four families: strings, woodwinds, brass and percussion.'},
+      {i:'〰️', t:'Hertz', f:'Hertz means vibrations each second. People can hear from about 20 to 20,000 hertz.'}
+    ]}
+};
+const pk=()=>(P.pack&&PACKS[P.pack])||null;
+function packMix(q,src){const T=pk();if(!T||q.length<4)return q;const n=Math.min(2,T.sci.length),picks=shuffle(T.sci).slice(0,n);const out=q.slice();
+ picks.forEach((x,i)=>{out[out.length-1-i]=Object.assign({},x,{src,retry:false})});return shuffle(out)}
+function packAward(){const T=pk();if(!T)return null;P.pcards=P.pcards||{};const n=P.pcards[P.pack]||0;
+ if(n<T.cards.length){P.pcards[P.pack]=n+1;save();return{c:T.cards[n],isNew:true}}return{c:pick(T.cards),isNew:false}}
+function pcardEl(c,cls){const d=el('div','pcard'+(cls?' '+cls:''));d.append(el('div','pic',c.i),el('b',null,c.t),el('small',null,c.f));d.querySelector('.pic').setAttribute('aria-hidden','true');return d}
+function renderPacks(){const R=$('#packRow');R.innerHTML='';[['','🧭','Classic']].concat(Object.entries(PACKS).map(([k,x])=>[k,x.icon,x.name])).forEach(([k,ic,nm])=>{
+  const b=btn('chip',ic+' '+nm,()=>{P.pack=k;save();renderHome()});b.setAttribute('aria-pressed',String((P.pack||'')===k));R.append(b)});
+ const T=pk(),box=$('#packBox');box.hidden=!T;if(!T)return;const got=Math.min((P.pcards||{})[P.pack]||0,T.cards.length);
+ $('#packSum').textContent=T.boxIcon+' My '+T.box+': '+got+' of '+T.cards.length+' cards';const C=$('#packCards');C.innerHTML='';
+ T.cards.forEach((c,i)=>C.append(i<got?pcardEl(c):pcardEl({i:'❔',t:'Card '+(i+1),f:'Win a level to unlock'},'locked')))}
 
 /* ================= worlds ================= */
 const WORLDS=[
@@ -1087,6 +1215,7 @@ function renderHome(){
  const bi=beltIdx(),ts=totalStars(),mx=maxStars();const nxt=bi<8?Math.ceil(BELT_AT[bi+1]*mx):null;const lo=Math.ceil(BELT_AT[bi]*mx);
  $('#beltCard').innerHTML=beltSvg(bi)+'<div class="wtx"><b>'+BELTS[bi][0]+' Belt</b><span>'+(nxt?(nxt-ts)+' more ★ to '+BELTS[bi+1][0]+' Belt':'Top rank. Quazart bows to you.')+'</span><div class="mini"><i style="width:'+(nxt?((ts-lo)/(nxt-lo)*100):100)+'%"></i></div></div>';
  const al=arcadeLeft();$('#arcBtn').innerHTML='<div class="aart">'+ART.dragon+'</div><div class="wtx"><b>Goofball Arcade</b><span>'+(al>0?'Open · '+mmss(al)+' left':(P.passes||0)?(P.passes+' Play Pass'+(P.passes>1?'es':'')+' ready'):'Locked · '+(P.wins%PASS_EVERY)+'/'+PASS_EVERY+' wins to next pass')+'</span><div class="mini"><i style="width:'+((P.wins%PASS_EVERY)/PASS_EVERY*100)+'%"></i></div></div>';
+ renderPacks();
  $('#themeBtn').textContent=effTheme()==='dark'?'Light mode':'Dark mode';$('#muteBtn').textContent='Sound effects: '+(P.muted?'off':'on');
 }
 function renderWorld(){const w=WORLDS[curW];$('#worldTitle').textContent=w.name;$('#worldBlurb').textContent=w.blurb;$('#worldStars').textContent='★ '+worldStars(w)+'/'+w.levels.length*3;
@@ -1105,7 +1234,7 @@ function buildQueue(w,lv){const out=[],seen=new Set();
  return lv.boss?shuffle(out):out}
 function start(wi,li){const w=WORLDS[wi],lv=w.levels[li];
  const queue=(lv.boss&&w.id==='sound')?shuffle(SOUND.flatMap(l=>l.bank.map(q=>Object.assign({},q,{src:l.id})))).slice(0,lv.count):buildQueue(w,lv);
- S={wi,li,w,lv,queue:queue.map(q=>Object.assign(q,{retry:false})),i:0,first:0,score:0,combo:0,locked:false,speed:!!(lv.boss&&w.math)};
+ S={wi,li,w,lv,queue:(w.id==='sound'?packMix(queue,lv.id):queue).map(q=>Object.assign(q,{retry:false})),i:0,first:0,score:0,combo:0,locked:false,speed:!!(lv.boss&&w.math)};
  show('play');$('#lvlTitle').textContent=w.name+' · '+lv.name;
  $('#bubble').textContent='Quazart here! '+pick(['Let’s go, ','Brain on, ','Ready, '])+who()+'!'+(S.speed?' Fast answers earn lightning bonus points.':'');
  showQ()}
@@ -1227,6 +1356,7 @@ function finish(){const {w,lv}=S,n=lv.count,f=S.first;let stars=0;if(f>=lv.pass)
  card.append(el('p',null,f+' of '+n+' right on the first try · '+S.score+' points'));
  if(!stars)card.append(el('p','note','You need '+lv.pass+' first-try answers to pass. Every round makes you sharper.'));
  got.forEach(id=>card.append(el('p',null,'<b>New badge:</b> '+BADGES[id].n)));
+ if(stars){const A=packAward();if(A){card.append(el('p',null,'<b>'+(A.isNew?'New card for your ':'From your ')+pk().box+'!</b>'));card.append(pcardEl(A.c,'new'))}}
  const b1=beltIdx();if(b1===8)award('black');if(b1>b0){card.append(el('div','beltUp',beltSvg(b1)+'<h3>BELT UP! '+BELTS[b1][0]+' Belt!</h3>'));setTimeout(()=>{toot(.5,200,.15);sfx.badge()},700)}
  if(stars)card.append(el('p','passline',gotPass?'<b>PLAY PASS EARNED!</b> '+PASS_MIN+' minutes in the Goofball Arcade.':'Arcade pass: '+(P.wins%PASS_EVERY)+' of '+PASS_EVERY+' wins'));
  const row=el('div','row');row.style.justifyContent='center';
@@ -1401,7 +1531,7 @@ $('#quitBtn').onclick=()=>show('world');$('#worldBack').onclick=()=>show('home')
 $('#reportBtn').onclick=()=>show('report');$('#repBack').onclick=()=>show('home');
 $('#resetBtn').onclick=()=>{$('#confirmReset').hidden=false};$('#noReset').onclick=()=>{$('#confirmReset').hidden=true};
 $('#arcBtn').onclick=()=>show('arcade');$('#arcBack').onclick=()=>show('home');$('#agBack').onclick=()=>show('arcade');
-$('#yesReset').onclick=()=>{P.stars={};P.badges=[];P.ear=0;P.fast=0;P.stats={};P.wins=0;P.best={};save();$('#confirmReset').hidden=true;renderHome();toast('Progress erased')};
+$('#yesReset').onclick=()=>{P.stars={};P.badges=[];P.ear=0;P.fast=0;P.stats={};P.wins=0;P.best={};P.pcards={};save();$('#confirmReset').hidden=true;renderHome();toast('Progress erased')};
 /* ================= install as app ================= */
 (function(){const hasManifest=!!document.querySelector('link[rel="manifest"]');const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if(!hasManifest||standalone)return;let deferred=null;const ib=$('#installBtn'),pan=$('#installPanel');ib.hidden=false;
